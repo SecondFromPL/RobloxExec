@@ -45,9 +45,7 @@ local function validate_manifest(manifest)
 end
 
 local function validate_bundle(bundle)
-    assert(type(bundle) == "table" and type(bundle.revision) == "string"
-        and #bundle.revision == 40 and bundle.revision:match("^[0-9a-f]+$"),
-        "Invalid cache revision")
+    assert(type(bundle) == "table" and bundle.schema == 1, "Invalid cache schema")
     local scripts = validate_manifest(bundle)
     for _, item in ipairs(scripts) do
         local source = bundle.sources and bundle.sources[item.path]
@@ -58,16 +56,10 @@ local function validate_bundle(bundle)
 end
 
 local function fetch_bundle()
-    local commitUrl = "https://api.github.com/repos/" .. repository .. "/commits/main"
-    local commit = HttpService:JSONDecode(get(commitUrl, 65536))
-    local revision = commit.sha
-    assert(type(revision) == "string" and #revision == 40
-        and revision:match("^[0-9a-f]+$"), "Invalid commit revision")
-
-    local raw = "https://raw.githubusercontent.com/" .. repository .. "/" .. revision .. "/"
+    local raw = "https://raw.githubusercontent.com/" .. repository .. "/main/"
     local manifest = HttpService:JSONDecode(get(raw .. "manifest.json", 65536))
     local scripts = validate_manifest(manifest)
-    local bundle = { schema = 1, revision = revision, scripts = scripts, sources = {} }
+    local bundle = { schema = 1, scripts = scripts, sources = {} }
     for _, item in ipairs(scripts) do
         bundle.sources[item.path] = get(raw .. item.path, 262144)
     end

@@ -8,7 +8,7 @@ Publiczny zestaw skryptów Luau dla planowanego klienta Android. `manifest.json`
 
 Pierwszy skrypt tworzy przycisk `R` i otwierany nim panel w `PlayerGui`. Można go uruchamiać ponownie: usuwa poprzedni panel przed utworzeniem nowego.
 
-`bootstrap.luau` jest źródłem kodu osadzanego w planowanym APK. Przy wejściu do gry pobiera identyfikator commita gałęzi `main`, następnie manifest i wszystkie skrypty z tego samego commita. Po pełnym pobraniu zapisuje zestaw do lokalnego cache. Przy błędzie sieci korzysta z ostatniego kompletnego zestawu. Błędy kompilacji i wykonania są obsługiwane zgodnie z `on_error`.
+`bootstrap.luau` jest źródłem kodu osadzanego w APK. Przy wejściu do gry pobiera manifest i skrypty z publicznej gałęzi `main`. Po pełnym pobraniu zapisuje zestaw do lokalnego cache. Przy błędzie sieci korzysta z ostatniego kompletnego zestawu. Błędy kompilacji i wykonania są obsługiwane zgodnie z `on_error`.
 
 Kod natywny klienta jest dostosowany z projektu [Basalt Android](https://github.com/am0y/basalt-android) na licencji MIT. Informacje o licencjach są w `third_party/` i w lokalnie zbudowanym APK. Baza klienta to Roblox 2.744.1081 ARM64; biblioteki i klasy Arceus nie są używane.
 
