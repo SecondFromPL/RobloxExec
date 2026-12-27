@@ -2,9 +2,29 @@
   "schema": 1,
   "scripts": [
     {
-      "order": 10,
+      "order": 0,
       "path": "scripts/01_ui.luau",
       "on_error": "stop"
+    },
+    {
+      "order": 10,
+      "path": "scripts/10_ja.luau",
+      "on_error": "continue"
+    },
+    {
+      "order": 20,
+      "path": "scripts/20_teleport.luau",
+      "on_error": "continue"
+    },
+    {
+      "order": 30,
+      "path": "scripts/30_pojazdy.luau",
+      "on_error": "continue"
+    },
+    {
+      "order": 40,
+      "path": "scripts/40_emotki.luau",
+      "on_error": "continue"
     }
   ]
 }

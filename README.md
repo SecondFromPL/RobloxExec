@@ -6,7 +6,20 @@ Publiczny zestaw skryptów Luau dla planowanego klienta Android. `manifest.json`
 - `path`: ścieżkę do pliku `.luau` w tym repozytorium;
 - `on_error`: `stop` zatrzymuje dalsze skrypty, `continue` pomija wadliwy skrypt i uruchamia następny.
 
-Pierwszy skrypt tworzy przycisk `R` i otwierany nim panel w `PlayerGui`. Można go uruchamiać ponownie: usuwa poprzedni panel przed utworzeniem nowego.
+`scripts/01_ui.luau` tworzy jeden panel w `PlayerGui`, otwierany pływającym przyciskiem `R`. Następne skrypty manifestu dodają własne zakładki. Obecnie są to `Ja`, `Teleport`, `Pojazdy` i `Emotki`.
+
+Nowa zakładka rejestruje się przez `RobloxExecUI:section(id, etykieta, kolejność)`. Panel udostępnia API w `getgenv().RobloxExecUI` i `_G.RobloxExecUI`. Sekcja ma metody `label`, `button`, `field`, `list`, `status`, `own` i `onDestroy`:
+
+```lua
+local shared = (type(getgenv) == "function" and getgenv()) or _G
+local panel = assert(shared.RobloxExecUI or _G.RobloxExecUI)
+local sekcja = panel:section("przyklad", "Przykład", 50)
+sekcja:button("Uruchom", function()
+    sekcja:status("Wykonano")
+end)
+```
+
+Ponowne załadowanie pliku z tym samym ID zastępuje jego zakładkę. `onDestroy` powinien wyłączać pętle i połączenia zdarzeń tego pliku. Ponowne załadowanie `01_ui.luau` usuwa poprzedni panel i jego sekcje.
 
 `bootstrap.luau` jest źródłem kodu osadzanego w APK. Przy wejściu do gry pobiera manifest i skrypty z publicznej gałęzi `main`. Po pełnym pobraniu zapisuje zestaw do lokalnego cache. Przy błędzie sieci korzysta z ostatniego kompletnego zestawu. Błędy kompilacji i wykonania są obsługiwane zgodnie z `on_error`.
 
