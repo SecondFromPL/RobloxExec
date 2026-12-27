@@ -21,6 +21,16 @@ end)
 
 Ponowne załadowanie pliku z tym samym ID zastępuje jego zakładkę. `onDestroy` powinien wyłączać pętle i połączenia zdarzeń tego pliku. Ponowne załadowanie `01_ui.luau` usuwa poprzedni panel i jego sekcje.
 
+## Uruchomienie na PC
+
+W executorze Windows obsługującym `game:HttpGet` i `loadstring` wykonaj:
+
+```lua
+loadstring(game:HttpGet("https://raw.githubusercontent.com/SecondFromPL/RobloxExec/main/pc_loader.lua"))()
+```
+
+`pc_loader.lua` pobiera manifest i uruchamia panel oraz zakładki w tej samej kolejności co APK. Na ekranie pojawi się przycisk `R`. Plik APK jest przeznaczony dla Androida ARM64; powyższy kod korzysta z klienta Roblox i executora na PC.
+
 `bootstrap.luau` jest źródłem kodu osadzanego w APK. Przy wejściu do gry pobiera manifest i skrypty z publicznej gałęzi `main`. Po pełnym pobraniu zapisuje zestaw do lokalnego cache. Przy błędzie sieci korzysta z ostatniego kompletnego zestawu. Błędy kompilacji i wykonania są obsługiwane zgodnie z `on_error`.
 
 Kod natywny klienta jest dostosowany z projektu [Basalt Android](https://github.com/am0y/basalt-android) na licencji MIT. Informacje o licencjach są w `third_party/` i w lokalnie zbudowanym APK. Baza klienta to Roblox 2.744.1081 ARM64; biblioteki i klasy Arceus nie są używane.
