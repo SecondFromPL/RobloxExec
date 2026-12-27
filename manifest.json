@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "scripts": [
+    {
+      "order": 10,
+      "path": "scripts/01_ui.luau",
+      "on_error": "stop"
+    }
+  ]
+}
