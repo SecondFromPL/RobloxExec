@@ -17,6 +17,7 @@ local controls
 local oldPlatformStand, oldAutoRotate
 local flightHumanoid
 local flightMotors = {}
+local flyButton
 local moveHeld = {forward = false, back = false, left = false, right = false}
 
 local function characterParts()
@@ -37,8 +38,11 @@ local function stopFlight()
         flightHumanoid.AutoRotate = oldAutoRotate
     end
     flightHumanoid = nil
-    for _, motor in ipairs(flightMotors) do if motor.Parent then motor.Transform = CFrame.new() end end
+    for _, entry in ipairs(flightMotors) do
+        if entry.motor.Parent then entry.motor.Transform = entry.original end
+    end
     flightMotors = {}
+    if flyButton then flyButton.Text = "Lot Superman: wył." end
     upHeld, downHeld = false, false
     for key in pairs(moveHeld) do moveHeld[key] = false end
 end
@@ -51,8 +55,11 @@ local function startFlight()
     flightHumanoid = humanoid
     oldPlatformStand, oldAutoRotate = humanoid.PlatformStand, humanoid.AutoRotate
     for _, item in ipairs(character:GetDescendants()) do
-        if item:IsA("Motor6D") and item.Name:lower():find("shoulder") then
-            table.insert(flightMotors, item)
+        if item:IsA("Motor6D") then
+            local name = item.Name:lower()
+            if name:find("shoulder") or name:find("hip") or name == "neck" then
+                table.insert(flightMotors, {motor = item, original = item.Transform, name = name})
+            end
         end
     end
     humanoid.PlatformStand = true
@@ -66,16 +73,20 @@ local function startFlight()
     flightGyro.Name = "BrookhavenFlightDirection"
     flightGyro.MaxTorque = Vector3.new(1000000, 1000000, 1000000)
     flightGyro.P = 12000
+    flightGyro.D = 500
     flightGyro.Parent = root
     if controls then controls.Visible = true end
+    local heading = Vector3.new(root.CFrame.LookVector.X, 0, root.CFrame.LookVector.Z)
+    if heading.Magnitude < 0.05 then heading = Vector3.new(0, 0, -1) else heading = heading.Unit end
     flightStep = RunService.Stepped:Connect(function()
         if not flying or localPlayer.Character ~= character or not root.Parent then stopFlight(); return end
         local camera = workspace.CurrentCamera
         if not camera then return end
         local lookFlat = Vector3.new(camera.CFrame.LookVector.X, 0, camera.CFrame.LookVector.Z)
+        if lookFlat.Magnitude > 0.05 then heading = lookFlat.Unit end
         local move = humanoid.MoveDirection
-        if move.Magnitude < 0.05 and lookFlat.Magnitude > 0.05 then
-            local forward = lookFlat.Unit
+        if move.Magnitude < 0.05 then
+            local forward = heading
             local right = Vector3.new(-forward.Z, 0, forward.X)
             move = forward * ((moveHeld.forward and 1 or 0) - (moveHeld.back and 1 or 0))
                 + right * ((moveHeld.right and 1 or 0) - (moveHeld.left and 1 or 0))
@@ -83,10 +94,21 @@ local function startFlight()
         local vertical = (upHeld and 1 or 0) - (downHeld and 1 or 0)
         local direction = move + Vector3.new(0, vertical, 0)
         flightBody.Velocity = direction.Magnitude > 0 and direction.Unit * flightSpeed or Vector3.new()
-        local look = camera.CFrame.LookVector
-        flightGyro.CFrame = CFrame.lookAt(root.Position, root.Position + look)
-        for _, motor in ipairs(flightMotors) do
-            if motor.Parent then motor.Transform = CFrame.Angles(-1.3, 0, 0) end
+        flightGyro.CFrame = CFrame.lookAt(root.Position, root.Position + heading) * CFrame.Angles(-math.pi / 2, 0, 0)
+        local sway = math.sin(os.clock() * 5) * 0.08
+        for _, entry in ipairs(flightMotors) do
+            local motor, name = entry.motor, entry.name
+            if motor.Parent then
+                if name:find("right") and name:find("shoulder") then
+                    motor.Transform = CFrame.Angles(2.55 + sway, 0, -0.12)
+                elseif name:find("left") and name:find("shoulder") then
+                    motor.Transform = CFrame.Angles(2.05 - sway, 0, 0.14)
+                elseif name:find("hip") then
+                    motor.Transform = CFrame.Angles(name:find("right") and -sway or sway, 0, 0)
+                elseif name == "neck" then
+                    motor.Transform = CFrame.Angles(-0.15, 0, 0)
+                end
+            end
         end
     end)
     ui:status("Lot włączony. Ruch: joystick/WASD; góra/dół: przyciski lub E/Q")
@@ -161,7 +183,6 @@ jumpButton = ui:button("Infinite jump: wył.", function()
     infiniteJump = not infiniteJump
     jumpButton.Text = "Infinite jump: " .. (infiniteJump and "wł." or "wył.")
 end)
-local flyButton
 flyButton = ui:button("Lot Superman: wył.", function()
     if flying then stopFlight(); ui:status("Lot wyłączony") else startFlight() end
     flyButton.Text = "Lot Superman: " .. (flying and "wł." or "wył.")
