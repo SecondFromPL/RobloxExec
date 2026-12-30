@@ -56,10 +56,11 @@ local function startFlight()
     oldPlatformStand, oldAutoRotate = humanoid.PlatformStand, humanoid.AutoRotate
     for _, item in ipairs(character:GetDescendants()) do
         if item:IsA("Motor6D") then
-            local name = item.Name:lower()
-            if name:find("shoulder") or name:find("hip") or name == "neck" then
-                table.insert(flightMotors, {motor = item, original = item.Transform, name = name})
-            end
+            local basis = item.C0.Rotation
+            table.insert(flightMotors, {
+                motor = item, original = item.Transform, name = item.Name:lower(),
+                basis = basis, inverseBasis = basis:Inverse()
+            })
         end
     end
     humanoid.PlatformStand = true
@@ -78,7 +79,7 @@ local function startFlight()
     if controls then controls.Visible = true end
     local heading = Vector3.new(root.CFrame.LookVector.X, 0, root.CFrame.LookVector.Z)
     if heading.Magnitude < 0.05 then heading = Vector3.new(0, 0, -1) else heading = heading.Unit end
-    flightStep = RunService.Stepped:Connect(function()
+    flightStep = RunService.PreSimulation:Connect(function()
         if not flying or localPlayer.Character ~= character or not root.Parent then stopFlight(); return end
         local camera = workspace.CurrentCamera
         if not camera then return end
@@ -95,18 +96,18 @@ local function startFlight()
         local direction = move + Vector3.new(0, vertical, 0)
         flightBody.Velocity = direction.Magnitude > 0 and direction.Unit * flightSpeed or Vector3.new()
         flightGyro.CFrame = CFrame.lookAt(root.Position, root.Position + heading) * CFrame.Angles(-math.pi / 2, 0, 0)
-        local sway = math.sin(os.clock() * 5) * 0.08
+        local sway = math.sin(os.clock() * 3) * 0.025
         for _, entry in ipairs(flightMotors) do
             local motor, name = entry.motor, entry.name
             if motor.Parent then
                 if name:find("right") and name:find("shoulder") then
-                    motor.Transform = CFrame.Angles(2.55 + sway, 0, -0.12)
+                    motor.Transform = entry.inverseBasis * CFrame.Angles(0, 0, math.rad(170) + sway) * entry.basis
                 elseif name:find("left") and name:find("shoulder") then
-                    motor.Transform = CFrame.Angles(2.05 - sway, 0, 0.14)
-                elseif name:find("hip") then
-                    motor.Transform = CFrame.Angles(name:find("right") and -sway or sway, 0, 0)
+                    motor.Transform = entry.inverseBasis * CFrame.Angles(0, 0, math.rad(-155) - sway) * entry.basis
                 elseif name == "neck" then
-                    motor.Transform = CFrame.Angles(-0.15, 0, 0)
+                    motor.Transform = entry.inverseBasis * CFrame.Angles(math.rad(70), 0, 0) * entry.basis
+                else
+                    motor.Transform = CFrame.new()
                 end
             end
         end
