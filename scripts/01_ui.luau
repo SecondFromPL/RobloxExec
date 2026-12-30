@@ -22,10 +22,10 @@ if old then old:Destroy() end
 local colors = {
     canvas = Color3.fromRGB(22, 28, 34),
     surface = Color3.fromRGB(32, 42, 49),
-    control = Color3.fromRGB(98, 118, 128),
+    control = Color3.fromRGB(52, 62, 68),
     text = Color3.fromRGB(255, 255, 255),
     muted = Color3.fromRGB(214, 221, 225),
-    accent = Color3.fromRGB(234, 210, 146),
+    accent = Color3.fromRGB(187, 145, 58),
 }
 
 local gui = Instance.new("ScreenGui")
@@ -36,20 +36,17 @@ gui.Parent = playerGui
 
 local opener = Instance.new("TextButton")
 opener.Name = "OpenButton"
-opener.AnchorPoint = Vector2.new(1, 0.5)
-opener.Position = UDim2.new(1, -12, 0.5, 0)
-opener.Size = UDim2.fromOffset(52, 52)
-opener.BackgroundColor3 = colors.canvas
-opener.TextColor3 = colors.text
+opener.Position = UDim2.new(1, -72, 0.5, -32)
+opener.Size = UDim2.fromOffset(64, 64)
+opener.BackgroundTransparency = 1
+opener.TextColor3 = colors.accent
+opener.TextStrokeColor3 = Color3.fromRGB(45, 28, 8)
+opener.TextStrokeTransparency = 0
 opener.Font = Enum.Font.GothamBold
-opener.TextSize = 21
-opener.Text = "R"
+opener.TextSize = 56
+opener.Text = "★"
+opener.Active = true
 opener.Parent = gui
-Instance.new("UICorner", opener).CornerRadius = UDim.new(1, 0)
-local openerBorder = Instance.new("UIStroke")
-openerBorder.Color = colors.accent
-openerBorder.Thickness = 2
-openerBorder.Parent = opener
 
 local panel = Instance.new("Frame")
 panel.Name = "Panel"
@@ -126,6 +123,68 @@ empty.Text = "Ładowanie sekcji z manifestu..."
 empty.Parent = content
 
 local api = {gui = gui, sections = {}, selected = nil, destroyed = false}
+local openerPointer, openerStart, openerOrigin, openerDragged
+local pointerConnections = {}
+
+table.insert(pointerConnections, opener.InputBegan:Connect(function(input)
+    if input.UserInputType ~= Enum.UserInputType.Touch and input.UserInputType ~= Enum.UserInputType.MouseButton1 then return end
+    openerPointer = input
+    openerStart = Vector2.new(input.Position.X, input.Position.Y)
+    openerOrigin = opener.AbsolutePosition
+    openerDragged = false
+end))
+table.insert(pointerConnections, UserInputService.InputChanged:Connect(function(input)
+    if not openerPointer then return end
+    if input ~= openerPointer and not (openerPointer.UserInputType == Enum.UserInputType.MouseButton1 and input.UserInputType == Enum.UserInputType.MouseMovement) then return end
+    local delta = Vector2.new(input.Position.X, input.Position.Y) - openerStart
+    if delta.Magnitude < 8 and not openerDragged then return end
+    openerDragged = true
+    local camera = workspace.CurrentCamera
+    local viewport = camera and camera.ViewportSize or Vector2.new(800, 600)
+    local x = math.clamp(openerOrigin.X + delta.X, 0, math.max(0, viewport.X - opener.AbsoluteSize.X))
+    local y = math.clamp(openerOrigin.Y + delta.Y, 0, math.max(0, viewport.Y - opener.AbsoluteSize.Y))
+    opener.Position = UDim2.fromOffset(x, y)
+end))
+table.insert(pointerConnections, UserInputService.InputEnded:Connect(function(input)
+    if input ~= openerPointer then return end
+    if not openerDragged then panel.Visible = not panel.Visible end
+    openerPointer = nil
+end))
+
+local function actionIcon(value, id)
+    local label = string.lower(tostring(value))
+    if label:find("odśwież") then return "↻" end
+    if label:find("wróć") or label:find("reset") or label:find("przywróć") or label:find("postaw auto") then return "↶" end
+    if label:find("prędko") or label:find("turbo") then return "⚡" end
+    if label:find("skok") or label:find("jump") then return "↑" end
+    if label:find("lot") or label:find("latanie") then return "➤" end
+    if label:find("aura") then return "✦" end
+    if label:find("noclip") then return "⇥" end
+    if label:find("teleport") then return "⌖" end
+    if label:find("zapisz") then return "▣" end
+    if label:find("spawn") then return "+" end
+    if label:find("wejdź") then return "↳" end
+    if label:find("kolor") then return "●" end
+    if label:find("emotek") then return "☺" end
+    return ({ja = "✦", teleport = "⌖", pojazdy = "▣", emotki = "☺"})[id] or "•"
+end
+
+local function decorateAction(button, icon)
+    button.TextXAlignment = Enum.TextXAlignment.Left
+    local padding = Instance.new("UIPadding")
+    padding.PaddingLeft = UDim.new(0, 48)
+    padding.PaddingRight = UDim.new(0, 8)
+    padding.Parent = button
+    local symbol = Instance.new("TextLabel")
+    symbol.Size = UDim2.fromOffset(40, 48)
+    symbol.Position = UDim2.fromOffset(-48, 0)
+    symbol.BackgroundTransparency = 1
+    symbol.TextColor3 = colors.accent
+    symbol.Font = Enum.Font.GothamBold
+    symbol.TextSize = 23
+    symbol.Text = icon
+    symbol.Parent = button
+end
 
 function api:select(id)
     if not self.sections[id] then return end
@@ -203,6 +262,7 @@ function api:section(id, label, order)
         button.Text = value
         button.Parent = page
         Instance.new("UICorner", button).CornerRadius = UDim.new(0, 7)
+        decorateAction(button, actionIcon(value, id))
         button.Activated:Connect(callback)
         return button
     end
@@ -260,6 +320,7 @@ function api:section(id, label, order)
             button.Text = (type(item) == "table" and item.label) or tostring(item)
             button.Parent = frame
             Instance.new("UICorner", button).CornerRadius = UDim.new(0, 7)
+            decorateAction(button, actionIcon(button.Text, id))
             button.Activated:Connect(function() callback(item) end)
         end
         return frame
@@ -303,6 +364,7 @@ end
 function api:destroy()
     if self.destroyed then return end
     self.destroyed = true
+    for _, connection in ipairs(pointerConnections) do connection:Disconnect() end
     local all = {}
     for _, section in pairs(self.sections) do table.insert(all, section) end
     for _, section in ipairs(all) do section:destroy() end
@@ -311,7 +373,6 @@ function api:destroy()
     if _G.RobloxExecUI == self then _G.RobloxExecUI = nil end
 end
 
-opener.Activated:Connect(function() panel.Visible = not panel.Visible end)
 close.Activated:Connect(function() panel.Visible = false end)
 shared.RobloxExecUI = api
 _G.RobloxExecUI = api
