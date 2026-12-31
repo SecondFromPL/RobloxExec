@@ -54,6 +54,7 @@ static jmethodID updater_method;
 static struct panel_bundle* cached_panel;
 static struct panel_bundle* downloaded_panel;
 static int updater_state;
+static int persisted_download;
 
 static uint32_t read_u32(const uint8_t* bytes)
 {
@@ -162,6 +163,17 @@ static int save_panel_bundle(const struct panel_bundle* bundle)
     return ok;
 }
 
+static void* save_panel_async(void* data)
+{
+    if (!save_panel_bundle(data)) {
+        ERROR("panel cache write failed");
+        __atomic_store_n(&persisted_download, 0, __ATOMIC_RELEASE);
+    } else {
+        INFO("working panel update saved to cache");
+    }
+    return NULL;
+}
+
 static void* update_panel(void* unused)
 {
     (void)unused;
@@ -185,8 +197,6 @@ static void* update_panel(void* unused)
                 (*env)->GetByteArrayRegion(env, result, 0, length, (jbyte*)bytes);
                 struct panel_bundle* bundle = parse_panel_bundle(bytes, (size_t)length);
                 if (bundle && validate_panel_sources(bundle)) {
-                    if (!save_panel_bundle(bundle))
-                        ERROR("panel downloaded but cache write failed");
                     __atomic_store_n(&downloaded_panel, bundle, __ATOMIC_RELEASE);
                     INFO("panel update ready: %u modules", bundle->count);
                 } else {
@@ -435,9 +445,9 @@ static void run_panel(void* L, uintptr_t global, uint64_t now_ms)
             state->next = 0;
             ERROR("panel module %u failed (retry %d)", index, state->failed);
             if (state->bundle) {
-                state->bundle = NULL;
+                state->bundle = state->bundle == cached_panel ? NULL : cached_panel;
                 state->failed = 0;
-                ERROR("falling back to embedded panel");
+                ERROR("falling back to %s panel", state->bundle ? "cached" : "embedded");
             }
             return;
         }
@@ -447,6 +457,16 @@ static void run_panel(void* L, uintptr_t global, uint64_t now_ms)
         state->failed = 0;
         INFO("panel ready: %u %s modules", state->next,
              state->bundle ? "updated" : "embedded");
+        if (state->bundle && state->bundle ==
+                __atomic_load_n(&downloaded_panel, __ATOMIC_ACQUIRE) &&
+            !__atomic_exchange_n(&persisted_download, 1, __ATOMIC_ACQ_REL)) {
+            pthread_t thread;
+            if (pthread_create(&thread, NULL, save_panel_async,
+                               (void*)state->bundle) == 0)
+                pthread_detach(thread);
+            else
+                __atomic_store_n(&persisted_download, 0, __ATOMIC_RELEASE);
+        }
     }
 }
 
