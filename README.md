@@ -1,5 +1,13 @@
 # RobloxExec
 
+## Panel APK 2.750
+
+`updates/750/panel.bundle` jest paczką panelu dla `RobloxExec 750 GUI` na Androidzie. APK sprawdza ten plik w gałęzi `main` przy starcie, zapisuje poprawną paczkę lokalnie i uruchamia ją po wejściu do gry. Gdy pobranie się nie uda, używa ostatniej zapisanej paczki albo panelu osadzonego w APK. Zmiany w `updates/750/make_panel_modules.py` wymagają ponownego wygenerowania i wypchnięcia `panel.bundle`; sam commit źródła nie aktualizuje panelu. Instrukcja jest w [updates/750/README.md](updates/750/README.md).
+
+Ten mechanizm aktualizuje panel Luau. Kod natywny, silnik gry i identyfikator pakietu nadal wymagają przebudowy APK. `android/port750/` zawiera źródło natywnego loadera użytego w wariancie 2.750.
+
+## Starszy panel 2.744
+
 Publiczny zestaw skryptów Luau dla planowanego klienta Android. `manifest.json` określa kolejność uruchamiania. Każdy wpis zawiera:
 
 - `order`: kolejność rosnąca; wartości muszą być unikalne;

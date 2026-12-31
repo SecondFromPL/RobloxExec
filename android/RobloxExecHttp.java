@@ -11,6 +11,40 @@ import org.json.JSONObject;
 public final class RobloxExecHttp {
     private RobloxExecHttp() {}
 
+    public static byte[] fetchPanelBundle(String address) throws Exception {
+        URL url = checkedUrl(address);
+        for (int redirects = 0; redirects < 5; redirects++) {
+            HttpURLConnection connection = (HttpURLConnection)url.openConnection();
+            connection.setInstanceFollowRedirects(false);
+            connection.setUseCaches(false);
+            connection.setConnectTimeout(15000);
+            connection.setReadTimeout(20000);
+            connection.setRequestProperty("User-Agent", "RobloxExec/750");
+            connection.setRequestProperty("Cache-Control", "no-cache");
+            try {
+                int status = connection.getResponseCode();
+                if (status >= 300 && status < 400 && connection.getHeaderField("Location") != null) {
+                    url = checkedUrl(new URL(url, connection.getHeaderField("Location")).toString());
+                    continue;
+                }
+                if (status != 200) throw new IOException("Panel download HTTP " + status);
+                ByteArrayOutputStream output = new ByteArrayOutputStream();
+                try (InputStream input = connection.getInputStream()) {
+                    byte[] bytes = new byte[8192];
+                    int count;
+                    while ((count = input.read(bytes)) != -1) {
+                        if (output.size() + count > 131072) throw new IOException("Panel bundle too large");
+                        output.write(bytes, 0, count);
+                    }
+                }
+                return output.toByteArray();
+            } finally {
+                connection.disconnect();
+            }
+        }
+        throw new IOException("Too many redirects");
+    }
+
     private static URL checkedUrl(String value) throws Exception {
         URL url = new URL(value);
         String host = url.getHost();
